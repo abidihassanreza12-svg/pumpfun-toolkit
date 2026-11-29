@@ -22,6 +22,7 @@ from pumpfun_toolkit.curve import (
 )
 from pumpfun_toolkit.errors import (
     DecodeError,
+    InvalidRpcUrlError,
     MethodNotAllowedError,
     MintDecodeError,
     PumpfunToolkitError,
@@ -37,6 +38,7 @@ from pumpfun_toolkit.events import (
     extract_program_data,
 )
 from pumpfun_toolkit.mint import MintInfo, parse_mint
+from pumpfun_toolkit.redact import redact_url
 from pumpfun_toolkit.risk import Assessment, Finding, SecurityInputs, assess
 from pumpfun_toolkit.rpc import SolanaRpcClient
 
@@ -55,6 +57,7 @@ __all__ = [
     "CurveState",
     "DecodeError",
     "Finding",
+    "InvalidRpcUrlError",
     "MethodNotAllowedError",
     "MintDecodeError",
     "MintInfo",
@@ -72,4 +75,5 @@ __all__ = [
     "decode_logs",
     "extract_program_data",
     "parse_mint",
+    "redact_url",
 ]

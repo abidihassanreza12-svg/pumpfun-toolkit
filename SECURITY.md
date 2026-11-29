@@ -40,3 +40,32 @@ Out of scope:
   before any request is made.
 - All decoders are bounds-checked and raise exceptions instead of returning
   partial data.
+
+## How API keys in RPC URLs are protected
+
+The full description is in the README section
+[API keys and logging](README.md#api-keys-and-logging). In short:
+
+- Errors raised by the library (`SolanaRpcError`, `InvalidRpcUrlError`) never
+  contain the URL, and they are raised without exception chaining where an
+  underlying `httpx` or JSON error could quote it.
+- `repr(rpc)` and `rpc.endpoint` show only scheme, host and port
+  (`https://host/***`).
+- With the client's own HTTP client, `httpx` only ever sees the redacted URL; the
+  real one is inserted by a private transport just before the request goes to the
+  network. No logging configuration is changed.
+- With an `httpx.AsyncClient` passed in by the caller, one filter on the `httpx`
+  logger masks the URLs and keys registered by `SolanaRpcClient`. It rewrites no
+  other record and changes no level or handler.
+- Error messages returned by the node are masked in case they echo the URL.
+
+Recommended settings: set the `httpx` and `httpcore` loggers to `WARNING` in
+production, log `rpc.endpoint` or `redact_url(url)` instead of the URL, and keep
+the key in an environment variable or secret store.
+
+Known limits:
+
+- The host name is not masked.
+- Your own `httpx` event hooks, transports or middleware see the real URL.
+- Tools that capture local variables of stack frames (error trackers, debuggers,
+  "rich" tracebacks with locals) can capture the URL from inside the transport.

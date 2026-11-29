@@ -10,7 +10,8 @@ Read-only Python tools for the [Pump.fun](https://pump.fun) program on Solana.
   and dangerous extensions (transfer hooks, permanent delegates, pausable, …).
 - **Run a heuristic risk check** over facts you collect.
 - **A small async Solana RPC client** that only allows read-only methods and
-  never leaks your endpoint URL (which often contains an API key).
+  keeps the API key in your endpoint URL out of errors and log lines, including
+  the request log of `httpx` (see [API keys and logging](#api-keys-and-logging)).
 
 The package **never signs or sends transactions** and never handles private keys.
 
@@ -129,10 +130,11 @@ Runnable versions of these snippets live in [`examples/`](examples/).
 | `pumpfun_toolkit.mint` | `parse_mint`, `MintInfo`, `EXTENSION_NAMES`, `DANGEROUS_EXTENSIONS` | SPL Token / Token-2022 mint parsing |
 | `pumpfun_toolkit.risk` | `assess`, `SecurityInputs`, `TokenFacts`, `HolderFacts`, `Assessment`, `Finding` | Heuristic risk rules (pure function) |
 | `pumpfun_toolkit.rpc` | `SolanaRpcClient`, `READ_ONLY_METHODS` | Read-only async JSON-RPC client |
+| `pumpfun_toolkit.redact` | `redact_url` | Mask API keys in endpoint URLs |
 | `pumpfun_toolkit.fees` | `estimate_fee`, `typical_priority_price`, `lamports_to_sol`, `sol_to_lamports`, `lamports_to_fiat` | Fee arithmetic and unit conversion |
 | `pumpfun_toolkit.borsh` | `BorshReader` | Bounds-checked Borsh reader |
 | `pumpfun_toolkit.text` | `clean_text` | Strip control characters from untrusted token names |
-| `pumpfun_toolkit.errors` | `PumpfunToolkitError`, `DecodeError`, `MintDecodeError`, `SolanaRpcError`, `MethodNotAllowedError` | Exception hierarchy |
+| `pumpfun_toolkit.errors` | `PumpfunToolkitError`, `DecodeError`, `MintDecodeError`, `SolanaRpcError`, `MethodNotAllowedError`, `InvalidRpcUrlError` | Exception hierarchy |
 
 All amounts are integers in base units (lamports, raw token units); derived values
 are `decimal.Decimal`. All data classes are frozen. The full reference with every
@@ -157,10 +159,60 @@ raises `DecodeError` instead of returning partial results. Token names and symbo
 are chosen by token creators; pass them through `clean_text` before printing them
 to a terminal or log.
 
-**Secret-safe RPC client.** RPC URLs frequently embed API keys. The client never
-puts the URL into exception messages, exception details, log lines or its `repr`.
-Methods that change chain state (`sendTransaction`, `requestAirdrop`, …) are
-rejected before any request is made.
+**Read-only RPC client.** Methods that change chain state (`sendTransaction`,
+`requestAirdrop`, …) are rejected before any request is made.
+
+## API keys and logging
+
+RPC providers put API keys into the endpoint URL: into the query
+(`https://mainnet.helius-rpc.com/?api-key=…`), into the path
+(`…/v2/<key>`) or into the user info (`https://user:token@host`).
+`SolanaRpcClient` protects such URLs as follows:
+
+| Where | What you see |
+|---|---|
+| `SolanaRpcError` messages and `details`, exception chains, tracebacks | no URL at all |
+| `repr(rpc)`, `rpc.endpoint` | the redacted form, e.g. `https://mainnet.helius-rpc.com/***` |
+| log lines of `pumpfun_toolkit` | no URL at all |
+| request log of `httpx` (`HTTP Request: POST …`, level INFO) | the redacted form |
+| error messages returned by the node | URL and key masked if the node echoes them |
+| an invalid URL | `InvalidRpcUrlError`, which does not repeat the URL |
+
+How this works depends on who creates the HTTP client:
+
+- **No `http` argument (recommended).** The client creates its own
+  `httpx.AsyncClient`, and that client only ever sees the redacted URL. A private
+  transport puts the real URL in at the last step, just before the request goes
+  to the network. Your logging configuration is not touched. `user:password@` in
+  the URL is sent as a Basic auth header. This HTTP client does not read proxy
+  environment variables (`HTTPS_PROXY`, …); pass your own client if you need a
+  proxy.
+- **Your own `httpx.AsyncClient`.** Your client has to receive the real URL, so
+  `httpx` would log it. The RPC client therefore adds one filter to the `httpx`
+  logger. It only rewrites records that contain a URL or key registered by a
+  `SolanaRpcClient` and leaves all other records, levels and handlers as they
+  are. Your own event hooks, transports and middleware still see the real URL.
+
+Use `rpc.endpoint` or `pumpfun_toolkit.redact_url(url)` when you want to log
+which endpoint is in use; never log the URL itself.
+
+Recommended logging settings for applications:
+
+```python
+import logging
+
+logging.basicConfig(level=logging.INFO)
+# Request logs are noisy and rarely needed in production. The key is masked
+# either way; this only reduces volume.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
+```
+
+Limits: the host name is shown, so an endpoint whose host name itself is secret
+is not masked. Error trackers that record the local variables of stack frames
+(for example Sentry with `include_local_variables`) can still capture the URL
+from inside the transport; turn that off or scrub it there. Keep the key in an
+environment variable or a secret store, not in source code.
 
 ## Development
 
@@ -173,8 +225,9 @@ python -m ruff check .
 python -m ruff format --check .
 ```
 
-The tests run entirely offline: RPC calls go to an in-process fake node, and the
-decoder is also checked against real mainnet log captures stored in
+The tests run entirely offline: RPC calls go to an in-process fake node or to a
+small HTTP server on `127.0.0.1` started by the tests, and the decoder is also
+checked against real mainnet log captures stored in
 `tests/fixtures/pump_logs.json`.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines and

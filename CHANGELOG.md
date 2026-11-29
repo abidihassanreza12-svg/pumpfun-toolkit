@@ -16,5 +16,10 @@ All notable changes to this project are documented here. The format follows
 - SPL Token and Token-2022 mint parsing, including extension detection.
 - Heuristic token risk assessment (`pumpfun_toolkit.risk`).
 - Read-only async Solana JSON-RPC client with retries and URL redaction.
+- API keys in RPC URLs are kept out of the request log of `httpx`: the client's own
+  HTTP client only sees the redacted URL, and a caller's HTTP client gets a narrow
+  log filter (`pumpfun_toolkit.redact`, `redact_url`, `SolanaRpcClient.endpoint`).
+- `InvalidRpcUrlError` for endpoints that are not absolute http(s) URLs;
+  `user:password@` in the URL is sent as a Basic auth header.
 - Fee arithmetic and unit conversion helpers.
 - Layouts checked against Pump.fun IDL commit `e244b35` (2026-11-27).

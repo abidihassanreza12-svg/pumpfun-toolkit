@@ -35,3 +35,10 @@ class SolanaRpcError(PumpfunToolkitError):
 
 class MethodNotAllowedError(PumpfunToolkitError):
     """The RPC method is not on the read-only allowlist."""
+
+
+class InvalidRpcUrlError(PumpfunToolkitError, ValueError):
+    """The RPC endpoint is not an absolute ``http://`` or ``https://`` URL.
+
+    The message never repeats the URL, because it may embed an API key.
+    """

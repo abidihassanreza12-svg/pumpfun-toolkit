@@ -38,6 +38,7 @@ def test_only_declared_third_party_dependencies_are_used() -> None:
         "math",
         "statistics",
         "struct",
+        "threading",
         "time",
         "types",
         "typing",

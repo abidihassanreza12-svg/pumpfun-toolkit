@@ -5,8 +5,19 @@ anything else that changes the state of the blockchain is not on the allowlist
 and is rejected before a request leaves the process. This package never signs
 or sends transactions.
 
-The node URL may contain an API key. It therefore never appears in an error
-message, in exception details or in a log line.
+The node URL may contain an API key. The client keeps it out of its error
+messages, exception details, ``repr`` and log lines, and out of the log lines of
+``httpx``:
+
+- With the client's own HTTP client (no ``http`` argument), ``httpx`` only ever
+  sees the redacted URL (``https://host/***``). A private transport puts the real
+  URL in at the last step, just before the request goes to the network. Nothing
+  in the logging configuration changes.
+- With an ``httpx.AsyncClient`` you pass in, the request has to carry the real
+  URL. The client then adds a filter to the ``httpx`` logger that masks this URL
+  and its secret parts and leaves every other record untouched.
+
+See :mod:`pumpfun_toolkit.redact` and the README section "API keys and logging".
 """
 
 import asyncio
@@ -20,7 +31,8 @@ from typing import Any
 import httpx
 
 from pumpfun_toolkit.constants import TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID
-from pumpfun_toolkit.errors import MethodNotAllowedError, SolanaRpcError
+from pumpfun_toolkit.errors import InvalidRpcUrlError, MethodNotAllowedError, SolanaRpcError
+from pumpfun_toolkit.redact import mask, protect_httpx_log, redact_url, secret_replacements
 
 logger = logging.getLogger(__name__)
 
@@ -80,6 +92,53 @@ class SignatureStatus:
     error: Any
 
 
+def _parse_endpoint(url: str) -> tuple[httpx.URL, httpx.Auth | None]:
+    """Validate the endpoint and move ``user:password@`` into a Basic auth header.
+
+    Errors never repeat the URL, and their exception context is suppressed,
+    because ``httpx`` messages may quote parts of it.
+    """
+    try:
+        parsed = httpx.URL(url)
+    except (httpx.InvalidURL, TypeError):
+        raise InvalidRpcUrlError("The RPC URL is not a valid URL.") from None
+    if parsed.scheme not in ("http", "https") or not parsed.host:
+        raise InvalidRpcUrlError("The RPC URL must be an absolute http:// or https:// URL.")
+    if not parsed.userinfo:
+        return parsed, None
+    auth = httpx.BasicAuth(parsed.username, parsed.password)
+    return parsed.copy_with(userinfo=b""), auth
+
+
+class _EndpointTransport(httpx.AsyncBaseTransport):
+    """Transport of the HTTP client that ``SolanaRpcClient`` creates itself.
+
+    That HTTP client only ever sees the redacted URL, so ``httpx`` log lines,
+    exceptions and ``response.request`` never contain the API key. The request
+    is pointed at the real endpoint here, at the last step.
+    """
+
+    def __init__(self, endpoint: httpx.URL) -> None:
+        self._endpoint = endpoint
+        self._network = httpx.AsyncHTTPTransport()
+
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}({redact_url(self._endpoint)!r})"
+
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        forwarded = httpx.Request(
+            request.method,
+            self._endpoint,
+            headers=request.headers,
+            stream=request.stream,
+            extensions=request.extensions,
+        )
+        return await self._network.handle_async_request(forwarded)
+
+    async def aclose(self) -> None:
+        await self._network.aclose()
+
+
 class SolanaRpcClient:
     """Read-only Solana RPC client.
 
@@ -91,6 +150,12 @@ class SolanaRpcClient:
 
     Transient failures (timeouts, connection errors, HTTP 429/5xx) are retried
     with exponential backoff. RPC-level errors are not retried.
+
+    The URL may contain an API key; it is kept out of errors, ``repr`` and logs
+    (see the module docstring). ``user:password@`` in the URL is sent as a Basic
+    auth header. The client's own HTTP client ignores proxy environment
+    variables; pass your own ``httpx.AsyncClient(proxy=...)`` if you need one.
+    Raises :class:`InvalidRpcUrlError` for anything but an absolute http(s) URL.
     """
 
     def __init__(
@@ -102,16 +167,32 @@ class SolanaRpcClient:
         max_retries: int = 2,
         backoff_seconds: float = 0.3,
     ) -> None:
-        self._url = url
+        endpoint, auth = _parse_endpoint(url)
+        self._endpoint = redact_url(endpoint)
+        self._secrets = secret_replacements(url)
+        self._auth = auth if auth is not None else httpx.USE_CLIENT_DEFAULT
         self._owns_http = http is None
-        self._http = http if http is not None else httpx.AsyncClient()
+        if http is None:
+            # httpx only ever sees the redacted URL; the transport adds the real one.
+            self._request_url = httpx.URL(self._endpoint)
+            self._http = httpx.AsyncClient(transport=_EndpointTransport(endpoint))
+        else:
+            # A caller's client must receive the real URL, so mask it in httpx's log.
+            self._request_url = endpoint
+            self._http = http
+            protect_httpx_log(self._secrets)
         self._timeout = timeout_seconds
         self._max_retries = max_retries
         self._backoff = backoff_seconds
         self._next_id = 0
 
-    def __repr__(self) -> str:  # never show the URL: it may contain an API key
-        return f"{type(self).__name__}(url=<redacted>)"
+    @property
+    def endpoint(self) -> str:
+        """The endpoint with API keys masked, safe to log (``https://host/***``)."""
+        return self._endpoint
+
+    def __repr__(self) -> str:  # only the redacted endpoint: the URL may contain an API key
+        return f"{type(self).__name__}(url={self._endpoint!r})"
 
     async def aclose(self) -> None:
         """Close the HTTP client if this instance created it."""
@@ -142,7 +223,9 @@ class SolanaRpcClient:
             if attempt:
                 await asyncio.sleep(self._backoff * 2 ** (attempt - 1))
             try:
-                response = await self._http.post(self._url, json=payload, timeout=self._timeout)
+                response = await self._http.post(
+                    self._request_url, json=payload, timeout=self._timeout, auth=self._auth
+                )
             except httpx.TimeoutException:
                 last_problem = "timeout"
                 continue
@@ -160,16 +243,20 @@ class SolanaRpcClient:
                 )
             try:
                 body = response.json()
-            except ValueError as exc:
+            except ValueError:
+                # No exception chaining: the decode error carries the response body,
+                # and an error page may quote the requested URL.
                 raise SolanaRpcError(
                     "The RPC node did not return a valid response.",
                     details={"method": method},
-                ) from exc
+                ) from None
 
             if "error" in body:
                 error = body["error"] or {}
+                # The node knows the full URL and might echo it; mask it in its message.
+                message = mask(str(error.get("message", "no message")), self._secrets)
                 raise SolanaRpcError(
-                    f"RPC error in {method}: {error.get('message', 'no message')}",
+                    f"RPC error in {method}: {message}",
                     details={"method": method, "rpc_code": error.get("code")},
                 )
             return body.get("result")

@@ -80,8 +80,17 @@ and HTTP 429/500/502/503/504 are retried with exponential backoff; RPC errors ar
 not. All errors are `SolanaRpcError` with machine-readable `details`; the URL is
 never included.
 
-| Method | Returns |
+`url` must be an absolute `http://` or `https://` URL, otherwise
+`InvalidRpcUrlError` is raised (without repeating the URL). `user:password@` in
+the URL is sent as a Basic auth header. API keys in the URL are kept out of logs,
+including the request log of `httpx`: the client's own HTTP client only sees the
+redacted URL; for a client you pass in, a filter on the `httpx` logger masks it.
+The client's own HTTP client ignores proxy environment variables. Details and
+limits: README, section "API keys and logging".
+
+| Member | Returns |
 |---|---|
+| `endpoint` (property) | The endpoint with secrets masked, safe to log: `https://host/***`, or the URL unchanged if it has no path, query or user info. `repr(rpc)` shows the same. |
 | `call(method, params=None)` | The `result` field. Raises `MethodNotAllowedError` for methods outside `READ_ONLY_METHODS`. |
 | `get_slot()` / `ping()` | Slot; slot and round-trip time in ms. |
 | `get_balance(address)` | Lamports. |
@@ -99,6 +108,17 @@ never included.
 | `simulate_transaction(transaction_base64)` | `SimulationResult(ok, error, logs, units_consumed)`; `sigVerify` off, `replaceRecentBlockhash` on. |
 
 `TokenBalance(mint, amount, decimals)` has a `ui_amount` string property.
+
+## `pumpfun_toolkit.redact`
+
+| Name | Description |
+|---|---|
+| `redact_url(url: str \| httpx.URL) -> str` | Keep scheme, host and port, replace user info, path, query and fragment by `/***`. A URL without them is returned unchanged; anything that is not an absolute URL becomes `"<invalid URL>"`. Also exported from the package root. |
+| `REDACTED`, `INVALID_URL` | `"***"` and `"<invalid URL>"`. |
+
+The log filter used for caller-supplied HTTP clients is internal. It only rewrites
+`httpx` log records that contain a URL, user name, password, path segment or query
+value (8 characters or longer) of an endpoint registered by a `SolanaRpcClient`.
 
 ## `pumpfun_toolkit.fees`
 
@@ -129,7 +149,8 @@ PumpfunToolkitError
 ├── DecodeError            (also a ValueError)
 ├── MintDecodeError        (also a ValueError)
 ├── SolanaRpcError         (.message, .details)
-└── MethodNotAllowedError
+├── MethodNotAllowedError
+└── InvalidRpcUrlError     (also a ValueError)
 ```
 
 ## `pumpfun_toolkit.constants`
