@@ -36,7 +36,7 @@ from pumpfun_toolkit.redact import mask, protect_httpx_log, redact_url, secret_r
 
 logger = logging.getLogger(__name__)
 
-# Documented methods of the Solana JSON-RPC API (https://solana.com/docs/rpc) that
+# Documented methods of the Solana JSON-RPC API (https://solana.com/developers/docs/rpc) that
 # do not change chain state.
 READ_ONLY_METHODS = frozenset(
     {

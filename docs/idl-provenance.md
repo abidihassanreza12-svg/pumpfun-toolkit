@@ -58,7 +58,7 @@ code is copied.
 ## Solana JSON-RPC
 
 Method names and parameters follow the public documentation at
-<https://solana.com/docs/rpc>.
+<https://solana.com/developers/docs/rpc>.
 
 ## Test fixture
 

@@ -1,5 +1,9 @@
 # pumpfun-toolkit
 
+[![CI](https://github.com/abidihassanreza12-svg/pumpfun-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/abidihassanreza12-svg/pumpfun-toolkit/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%E2%80%933.13-blue.svg)
+
 Read-only Python tools for the [Pump.fun](https://pump.fun) program on Solana.
 
 - **Decode program events** (`CreateEvent`, `TradeEvent`, `CompleteEvent`) from
@@ -29,11 +33,17 @@ Pump.fun IDL at commit
 
 ## Installation
 
-Requires Python 3.10 or newer. The package is not on PyPI yet; install it from a
-local clone:
+Requires Python 3.10 or newer. The package is not on PyPI yet. Install a tagged
+release straight from GitHub:
 
 ```bash
-git clone <repository-url> pumpfun-toolkit
+python -m pip install "pumpfun-toolkit @ git+https://github.com/abidihassanreza12-svg/pumpfun-toolkit.git@v0.1.0"
+```
+
+or from a local clone:
+
+```bash
+git clone https://github.com/abidihassanreza12-svg/pumpfun-toolkit.git
 cd pumpfun-toolkit
 python -m venv .venv
 # Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate

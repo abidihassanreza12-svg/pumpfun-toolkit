@@ -23,7 +23,7 @@ all welcome.
 ## Development setup
 
 ```bash
-git clone <repository-url> pumpfun-toolkit
+git clone https://github.com/abidihassanreza12-svg/pumpfun-toolkit.git
 cd pumpfun-toolkit
 python -m venv .venv
 # Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate

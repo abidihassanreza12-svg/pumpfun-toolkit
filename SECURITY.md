@@ -9,7 +9,8 @@ alpha (`0.x`).
 
 Please **do not** open a public issue for security problems. Use GitHub's
 [private vulnerability reporting](https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability)
-("Report a vulnerability" on the repository's Security tab).
+("Report a vulnerability" on the repository's Security tab, or directly:
+<https://github.com/abidihassanreza12-svg/pumpfun-toolkit/security/advisories/new>).
 
 Please include a description of the issue and its impact, steps or input to
 reproduce it, and the affected version. You can expect an acknowledgement within

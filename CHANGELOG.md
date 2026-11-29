@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-## [0.1.0] - unreleased
+## [0.1.0] - 2026-11-29
 
 ### Added
 
@@ -23,3 +23,6 @@ All notable changes to this project are documented here. The format follows
   `user:password@` in the URL is sent as a Basic auth header.
 - Fee arithmetic and unit conversion helpers.
 - Layouts checked against Pump.fun IDL commit `e244b35` (2026-11-27).
+
+[Unreleased]: https://github.com/abidihassanreza12-svg/pumpfun-toolkit/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/abidihassanreza12-svg/pumpfun-toolkit/releases/tag/v0.1.0

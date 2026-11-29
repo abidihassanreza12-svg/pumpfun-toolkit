@@ -38,10 +38,11 @@ dev = [
     "ruff>=0.8",
 ]
 
-# Fill in once the repository exists:
-# [project.urls]
-# Homepage = "https://github.com/<owner>/pumpfun-toolkit"
-# Issues = "https://github.com/<owner>/pumpfun-toolkit/issues"
+[project.urls]
+Homepage = "https://github.com/abidihassanreza12-svg/pumpfun-toolkit"
+Documentation = "https://github.com/abidihassanreza12-svg/pumpfun-toolkit/blob/main/docs/api.md"
+Issues = "https://github.com/abidihassanreza12-svg/pumpfun-toolkit/issues"
+Changelog = "https://github.com/abidihassanreza12-svg/pumpfun-toolkit/blob/main/CHANGELOG.md"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/pumpfun_toolkit"]
