@@ -10,7 +10,7 @@ readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
-authors = [{ name = "pumpfun-toolkit contributors" }]
+authors = [{ name = "abidihassanreza12-svg" }]
 keywords = ["solana", "pump.fun", "pumpfun", "borsh", "anchor", "token-2022", "bonding-curve"]
 classifiers = [
     "Development Status :: 3 - Alpha",
