@@ -22,7 +22,7 @@ def _imports(path: Path) -> set[str]:
 def test_public_api_is_importable() -> None:
     for name in pumpfun_toolkit.__all__:
         assert hasattr(pumpfun_toolkit, name), name
-    assert pumpfun_toolkit.__version__ == "0.1.0"
+    assert pumpfun_toolkit.__version__ == "0.1.1"
 
 
 def test_only_declared_third_party_dependencies_are_used() -> None:
