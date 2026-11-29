@@ -42,7 +42,7 @@ from pumpfun_toolkit.redact import redact_url
 from pumpfun_toolkit.risk import Assessment, Finding, SecurityInputs, assess
 from pumpfun_toolkit.rpc import SolanaRpcClient
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "IDL_COMMIT",

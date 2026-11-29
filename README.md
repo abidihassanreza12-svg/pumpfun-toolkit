@@ -1,7 +1,7 @@
 # pumpfun-toolkit
 
 [![CI](https://github.com/abidihassanreza12-svg/pumpfun-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/abidihassanreza12-svg/pumpfun-toolkit/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/abidihassanreza12-svg/pumpfun-toolkit/blob/main/LICENSE)
 ![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%E2%80%933.13-blue.svg)
 
 Read-only Python tools for the [Pump.fun](https://pump.fun) program on Solana.
@@ -26,18 +26,23 @@ The package **never signs or sends transactions** and never handles private keys
 
 ## Status
 
-Alpha (`0.1.0`). The public API may still change. Field layouts follow the official
+Alpha (`0.1.1`). The public API may still change. Field layouts follow the official
 Pump.fun IDL at commit
 [`e244b35`](https://github.com/pump-fun/pump-public-docs/blob/e244b35ba70864c029411e81ed1bbd4dee4d2926/idl/pump.json)
-(2026-11-27). See [docs/idl-provenance.md](docs/idl-provenance.md).
+(2026-11-27). See [docs/idl-provenance.md](https://github.com/abidihassanreza12-svg/pumpfun-toolkit/blob/main/docs/idl-provenance.md).
 
 ## Installation
 
-Requires Python 3.10 or newer. The package is not on PyPI yet. Install a tagged
-release straight from GitHub:
+Requires Python 3.10 or newer. Install the release from PyPI:
 
 ```bash
-python -m pip install "pumpfun-toolkit @ git+https://github.com/abidihassanreza12-svg/pumpfun-toolkit.git@v0.1.0"
+python -m pip install pumpfun-toolkit
+```
+
+or a tagged release straight from GitHub:
+
+```bash
+python -m pip install "pumpfun-toolkit @ git+https://github.com/abidihassanreza12-svg/pumpfun-toolkit.git@v0.1.1"
 ```
 
 or from a local clone:
@@ -129,7 +134,7 @@ for example by decoding `TradeEvent`s since the token's creation. The rules,
 penalties and thresholds are documented assumptions and **have not been validated
 against market data**. Missing information always blocks.
 
-Runnable versions of these snippets live in [`examples/`](examples/).
+Runnable versions of these snippets live in [`examples/`](https://github.com/abidihassanreza12-svg/pumpfun-toolkit/tree/main/examples).
 
 ## API overview
 
@@ -148,7 +153,7 @@ Runnable versions of these snippets live in [`examples/`](examples/).
 
 All amounts are integers in base units (lamports, raw token units); derived values
 are `decimal.Decimal`. All data classes are frozen. The full reference with every
-function signature is in [docs/api.md](docs/api.md).
+function signature is in [docs/api.md](https://github.com/abidihassanreza12-svg/pumpfun-toolkit/blob/main/docs/api.md).
 
 ## Design notes
 
@@ -240,12 +245,12 @@ small HTTP server on `127.0.0.1` started by the tests, and the decoder is also
 checked against real mainnet log captures stored in
 `tests/fixtures/pump_logs.json`.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines and
-[SECURITY.md](SECURITY.md) for reporting vulnerabilities.
+See [CONTRIBUTING.md](https://github.com/abidihassanreza12-svg/pumpfun-toolkit/blob/main/CONTRIBUTING.md) for guidelines and
+[SECURITY.md](https://github.com/abidihassanreza12-svg/pumpfun-toolkit/blob/main/SECURITY.md) for reporting vulnerabilities.
 
 ## License
 
-[MIT](LICENSE).
+[MIT](https://github.com/abidihassanreza12-svg/pumpfun-toolkit/blob/main/LICENSE).
 
 The Pump.fun IDL is not redistributed in this repository; the decoders are an
 independent implementation of the published layout. "Pump.fun" is used only to
